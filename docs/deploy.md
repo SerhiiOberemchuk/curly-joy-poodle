@@ -11,7 +11,7 @@
 | `OBRIYM_CRM_API_KEY` | Токен акаунта магазину: `products:read`, `orders:read/write`, `payments:read/write`, `shipments:read`, `leads:write` (запит B2B), `reviews:read`, `reviews:write`. Для відгуків потрібне джерело інтеграції CRM. |
 | `OBRIYM_CRM_API_URL` | Необов’язково. За замовчуванням `https://obriym-crm.com/api/v1`. |
 | `CHECKOUT_SESSION_PASSWORD` | Необов’язковий стабільний секрет сесії, щонайменше 32 символи. Без нього використовується серверний ключ CRM. |
-| `PARTNER_PORTAL_URL` | Необов’язково. Кабінет партнера (B2B) у CRM, за замовчуванням `https://obriym-crm.com/portal`. |
+| `PARTNER_PORTAL_URL` | Необов’язково. Кабінет партнера (B2B) у CRM, за замовчуванням `https://obriym-crm.com/portal`. Можна вставити ціле посилання з CRM разом із `?from=…`; без нього адресу магазину сайт бере з адреси кабінету покупця. |
 
 Ключі банку й Нової пошти зберігаються тільки в CRM. Локального журналу
 замовлень і платіжних mock/sandbox режимів немає.

@@ -4,6 +4,10 @@ import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { B2bRequestForm } from "@/features/business/components/b2b-request-form";
+import {
+  type PartnerPortalLinks,
+  partnerPortalLinks,
+} from "@/features/business/partner-portal";
 import { getCustomerAccount } from "@/features/customer-account/queries";
 import { openGraph } from "@/lib/metadata";
 import { site } from "@/lib/site";
@@ -26,9 +30,12 @@ export const metadata: Metadata = {
 
 // The partner cabinet is hosted by the shop's CRM (Obriym): orders from the
 // price list, documents, balance and repeat orders for an approved company.
-const partnerPortalUrl = (
-  process.env.PARTNER_PORTAL_URL ?? "https://obriym-crm.com/portal"
-).replace(/\/+$/, "");
+// These are its plain links; the page upgrades them to the shop's own entrance
+// (`?from=…`) once the CRM has answered — see `partner-portal.ts`.
+const PLAIN_PORTAL_LINKS = partnerPortalLinks(
+  process.env.PARTNER_PORTAL_URL,
+  null,
+);
 
 const BENEFITS = [
   {
@@ -94,6 +101,39 @@ async function AccountBusinessPanel() {
         Відкрити «Для бізнесу» в кабінеті
       </a>
     </section>
+  );
+}
+
+function PartnerPanel({ links }: { links: PartnerPortalLinks }) {
+  return (
+    <section aria-labelledby="b2b-partners" className={styles.panel}>
+      <h2 id="b2b-partners" className={styles.panelTitle}>
+        Вже партнер?
+      </h2>
+      <p className={styles.muted}>
+        Вхід до кабінету партнера — за кодом, який приходить на email, вказаний
+        у договорі.
+      </p>
+      <a className={styles.link} href={links.signIn}>
+        Увійти до кабінету партнера
+      </a>
+      <p className={styles.muted}>
+        Отримали від нас код підключення?{" "}
+        <a className={styles.link} href={links.join}>
+          Ввести код
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/** The same panel, opening the cabinet's sign-in under this shop's name. */
+async function ShopPartnerPanel() {
+  const { url } = await getCustomerAccount();
+  return (
+    <PartnerPanel
+      links={partnerPortalLinks(process.env.PARTNER_PORTAL_URL, url)}
+    />
   );
 }
 
@@ -170,24 +210,9 @@ export default function Page() {
             <Suspense fallback={null}>
               <AccountBusinessPanel />
             </Suspense>
-            <section aria-labelledby="b2b-partners" className={styles.panel}>
-              <h2 id="b2b-partners" className={styles.panelTitle}>
-                Вже партнер?
-              </h2>
-              <p className={styles.muted}>
-                Вхід до кабінету партнера — за кодом, який приходить на email,
-                вказаний у договорі.
-              </p>
-              <a className={styles.link} href={partnerPortalUrl}>
-                Увійти до кабінету партнера
-              </a>
-              <p className={styles.muted}>
-                Отримали від нас код підключення?{" "}
-                <a className={styles.link} href={`${partnerPortalUrl}/join`}>
-                  Ввести код
-                </a>
-              </p>
-            </section>
+            <Suspense fallback={<PartnerPanel links={PLAIN_PORTAL_LINKS} />}>
+              <ShopPartnerPanel />
+            </Suspense>
 
             <address className={styles.contacts}>
               <span>Питання щодо співпраці:</span>

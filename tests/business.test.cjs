@@ -103,3 +103,58 @@ test("a CRM refusal keeps the input and invites a retry", async () => {
   assert.match(state.message, /Не вдалося надіслати запит/);
   assert.equal(state.values.email, "Shop@Example.com");
 });
+
+// The partner cabinet's sign-in is one page for every supplier; `?from=` is
+// what puts this shop's name and logo on it.
+const { partnerPortalLinks, shopAddressFromAccountUrl } = load(
+  "src/features/business/partner-portal.ts",
+);
+const ACCOUNT = "https://curlyjoy.obriym.app/account";
+
+test("the partner links open the cabinet under the shop's own name", () => {
+  assert.deepEqual(partnerPortalLinks(undefined, ACCOUNT), {
+    join: "https://obriym-crm.com/portal/join?from=curlyjoy",
+    signIn: "https://obriym-crm.com/portal?from=curlyjoy",
+  });
+});
+
+test("a link pasted from the CRM is used as it is, and wins over the account address", () => {
+  assert.deepEqual(
+    partnerPortalLinks("https://crm.test/portal/?from=joy-shop", ACCOUNT),
+    {
+      join: "https://crm.test/portal/join?from=joy-shop",
+      signIn: "https://crm.test/portal?from=joy-shop",
+    },
+  );
+});
+
+test("with no shop address the links stay the plain ones", () => {
+  const plain = {
+    join: "https://obriym-crm.com/portal/join",
+    signIn: "https://obriym-crm.com/portal",
+  };
+  assert.deepEqual(partnerPortalLinks(undefined, null), plain);
+  assert.deepEqual(partnerPortalLinks("  ", null), plain);
+  // A malformed setting must not take the links off the page.
+  assert.deepEqual(partnerPortalLinks("not a url", null), plain);
+  assert.deepEqual(partnerPortalLinks("javascript:alert(1)", null), plain);
+});
+
+test("the shop address is read only off an address the CRM hosts", () => {
+  assert.equal(shopAddressFromAccountUrl(ACCOUNT), "curlyjoy");
+  assert.equal(
+    shopAddressFromAccountUrl("https://Joy-Shop.obriym.app/account"),
+    "joy-shop",
+  );
+  for (const other of [
+    null,
+    "",
+    "not a url",
+    "https://account.curlyjoy.com.ua/account",
+    "https://obriym.app/account",
+    "https://a.b.obriym.app/account",
+    "https://evilobriym.app/account",
+  ]) {
+    assert.equal(shopAddressFromAccountUrl(other), null, String(other));
+  }
+});

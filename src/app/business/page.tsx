@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { B2bRequestForm } from "@/features/business/components/b2b-request-form";
+import { getCustomerAccount } from "@/features/customer-account/queries";
 import { openGraph } from "@/lib/metadata";
 import { site } from "@/lib/site";
 
@@ -69,6 +71,31 @@ const STEPS = [
     text: "Замовляйте з прайсу в кабінеті — документи й баланс там само.",
   },
 ] as const;
+
+/**
+ * The same door from the buyer account: somebody who already buys here asks
+ * for wholesale access there — with no second sign-in — and watches the answer
+ * in the same place. Shown only while the CRM offers that section; without it
+ * the page is exactly what it was.
+ */
+async function AccountBusinessPanel() {
+  const { businessUrl } = await getCustomerAccount();
+  if (!businessUrl) return null;
+  return (
+    <section aria-labelledby="b2b-account" className={styles.panel}>
+      <h2 id="b2b-account" className={styles.panelTitle}>
+        Уже купуєте в нас?
+      </h2>
+      <p className={styles.muted}>
+        Подайте заявку з особистого кабінету: там видно, на якому вона етапі, а
+        після схвалення звідти ж відкривається кабінет партнера.
+      </p>
+      <a className={styles.link} href={businessUrl}>
+        Відкрити «Для бізнесу» в кабінеті
+      </a>
+    </section>
+  );
+}
 
 export default function Page() {
   return (
@@ -140,6 +167,9 @@ export default function Page() {
           </section>
 
           <div className={styles.aside}>
+            <Suspense fallback={null}>
+              <AccountBusinessPanel />
+            </Suspense>
             <section aria-labelledby="b2b-partners" className={styles.panel}>
               <h2 id="b2b-partners" className={styles.panelTitle}>
                 Вже партнер?
